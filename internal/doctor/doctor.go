@@ -26,6 +26,7 @@ type check struct {
 // Run prints a report and returns an error when a required tool is missing.
 func Run(cfg *config.Config, r *runner.Runner, nodeRunner string, w io.Writer) error {
 	var checks []check
+	var preMissing []string
 	t := cfg.Tools
 	add := func(c check) { checks = append(checks, c) }
 
@@ -46,6 +47,12 @@ func Run(cfg *config.Config, r *runner.Runner, nodeRunner string, w io.Writer) e
 		add(check{runner.ToolSpec{Name: "tsp", Bin: "tsp", Override: t.TSP, Node: true}, dir, "typespec.compile", true, []string{"--version"}})
 		if ts.FromDrizzle != nil {
 			add(check{runner.ToolSpec{Name: "node", Bin: "node"}, dir, "typespec.from_drizzle", true, []string{"--version"}})
+			if argv, name, err := stages.TSRunnerFor(cfg, r, cfg.Abs(ts.Dir, ts.FromDrizzle.SchemaDir)); err == nil {
+				fmt.Fprintf(w, "  ✓ %-22s %s  %s\n", "ts runner", name, runner.QuoteArgs(argv))
+			} else {
+				fmt.Fprintf(w, "  ✗ %-22s %v\n", "ts runner", err)
+				preMissing = append(preMissing, "tsx or bun")
+			}
 		}
 	}
 	if o := cfg.OpenAPI; o != nil && o.Format {
@@ -67,7 +74,7 @@ func Run(cfg *config.Config, r *runner.Runner, nodeRunner string, w io.Writer) e
 		}
 	}
 
-	var missing []string
+	missing := preMissing
 	for _, c := range checks {
 		tool, err := r.Resolve(c.spec, c.dir, nodeRunner)
 		if err != nil {
@@ -83,7 +90,7 @@ func Run(cfg *config.Config, r *runner.Runner, nodeRunner string, w io.Writer) e
 		version := versionOf(r, append(append([]string{}, tool.Argv...), c.version...), c.dir)
 		extra := ""
 		if c.spec.Name == "node" && !stages.NodeAtLeast(version, 18, 0) {
-			extra = "  (too old: need >= 18; >= 22.6 if neither tsx nor bun is installed)"
+			extra = "  (too old: need >= 18)"
 			missing = append(missing, "node (too old)")
 		}
 		fmt.Fprintf(w, "  ✓ %-22s %s  [%s] %s%s\n", c.spec.Name, version, tool.Source, runner.QuoteArgs(tool.Argv), extra)

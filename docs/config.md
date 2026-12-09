@@ -39,8 +39,8 @@ through a shell. All of them are optional.
 |---|---|
 | `node_runner` | From the nearest lockfile: `pnpm-lock.yaml` → `pnpm exec`, `bun.lock(b)` → `bunx`, `yarn.lock` → `yarn exec`, `package-lock.json` → `npx`; otherwise `npx`. |
 | `drizzle_kit`, `drizzle_docs`, `tsp`, `openapi_format`, `spectral` | npm tools. Resolution order: this override, then the nearest `node_modules/.bin` from the stage dir up to the repo root, then `PATH`, then `<node_runner> <bin>`. |
+| `ts_runner` | Runs the embedded Drizzle→TypeSpec script, which imports your TypeScript schema, so it must be TS-aware. Default: `tsx` (project `node_modules` or `PATH`), then `bun`, then `node` ≥ 24 (native type stripping). The `node` fallback only works if the schema's relative imports have explicit `.ts` extensions; it cannot resolve the extensionless imports in a typical Drizzle schema. |
 | `openapi_generator` | This override, then `openapi-generator-cli` on `PATH`. Examples: `java -jar /opt/openapi-generator-cli.jar`, `npx @openapitools/openapi-generator-cli`. |
-| `ts_runner` | Runs the embedded Drizzle→TypeSpec script. The default is the first available of `tsx` (project `node_modules` or `PATH`), `bun`, or `node --experimental-strip-types` (Node ≥ 22.6). |
 
 On Windows, `PATHEXT` is honoured, so `pnpm.cmd` and `npx.cmd` shims are found.
 
@@ -105,7 +105,7 @@ named enum `<Singular table><Column>` (identical ones merge, a name clash with o
 values fails), and the other columns map as in the README's SQLite table.
 
 How it runs: the script is extracted to
-`<project>/node_modules/.cache/protoforge/drizzle-to-tsp.<hash>.mts`, where `<project>`
+`<project>/.protoforge-cache/drizzle-to-tsp.<hash>.mts`, where `<project>`
 is the nearest ancestor of `schema_dir` that has `node_modules/drizzle-orm`. That way
 `drizzle-orm` resolves from **your** dependencies. The parameters go in as one JSON
 argument, and the file is deleted afterwards (kept with `--verbose`).

@@ -13,7 +13,6 @@ tools:
   tsp: npx tsp
   openapi_format: npx openapi-format
   spectral: npx spectral
-  ts_runner: tsx
 migration:
   dialect: postgresql
   database_url_env: DB_URL

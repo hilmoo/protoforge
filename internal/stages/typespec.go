@@ -111,7 +111,7 @@ func (t *TypeSpec) fromDrizzle() error {
 	schemaDir := t.ctx.Cfg.Abs(t.c.Dir, f.SchemaDir)
 	outFile := t.ctx.Cfg.Abs(t.c.Dir, f.Out)
 
-	project, searched := findPackage(schemaDir, "drizzle-orm")
+	project, searched := FindPackage(schemaDir, "drizzle-orm")
 	if project == "" {
 		if t.ctx.R.DryRun {
 			project = schemaDir
@@ -120,7 +120,7 @@ func (t *TypeSpec) fromDrizzle() error {
 				t.ctx.Cfg.Rel(schemaDir), strings.Join(searched, ", "))
 		}
 	}
-	cacheDir := filepath.Join(project, "node_modules", ".cache", "protoforge")
+	cacheDir := ScriptCacheDir(project)
 	script := filepath.Join(cacheDir, "drizzle-to-tsp."+assets.DrizzleScriptHash()+".mts")
 
 	params, err := json.Marshal(drizzleParams{
@@ -138,7 +138,7 @@ func (t *TypeSpec) fromDrizzle() error {
 		return err
 	}
 
-	runnerArgv, name, err := t.tsRunner(project)
+	runnerArgv, name, err := tsRunner(t.ctx.Cfg, t.ctx.R, project)
 	if err != nil {
 		return err
 	}
@@ -155,20 +155,32 @@ func (t *TypeSpec) fromDrizzle() error {
 			defer os.Remove(script)
 		}
 	}
-	t.ctx.R.Logf(t.Name(), "drizzle-to-typespec runner: %s", name)
+		t.ctx.R.Logf(t.Name(), "drizzle-to-typespec runner: %s", name)
 	return t.ctx.run(t.Name(), project, append(runnerArgv, script, string(params)))
 }
 
-// tsRunner picks tsx, bun or `node --experimental-strip-types` (Node >= 22.6).
-func (t *TypeSpec) tsRunner(project string) ([]string, string, error) {
-	if o := t.ctx.Cfg.Tools.TSRunner; o != "" {
+// ScriptCacheDir is where the embedded script is written. It sits inside the
+// project so Node resolves drizzle-orm by walking up to <project>/node_modules.
+func ScriptCacheDir(project string) string {
+	return filepath.Join(project, ".protoforge-cache")
+}
+
+// TSRunnerFor is tsRunner for other packages (doctor).
+func TSRunnerFor(cfg *config.Config, r *runner.Runner, project string) ([]string, string, error) {
+	return tsRunner(cfg, r, project)
+}
+
+// tsRunner picks tsx, bun, then node >= 24. It picks the runner for the embedded script. It must be TS-aware
+// because the script imports the user's schema (.ts, extensionless imports),
+// which plain node cannot load.
+func tsRunner(cfg *config.Config, r *runner.Runner, project string) ([]string, string, error) {
+	if o := cfg.Tools.TSRunner; o != "" {
 		argv, err := runner.SplitArgs(o)
 		if err != nil || len(argv) == 0 {
 			return nil, "", fmt.Errorf("tools.ts_runner: invalid command %q", o)
 		}
 		return argv, o + " (tools.ts_runner)", nil
 	}
-	r := t.ctx.R
 	if tt, err := r.Resolve(runner.ToolSpec{Name: "tsx", Bin: "tsx", Node: true}, project, ""); err == nil {
 		return tt.Argv, "tsx (" + tt.Source + ")", nil
 	}
@@ -177,15 +189,16 @@ func (t *TypeSpec) tsRunner(project string) ([]string, string, error) {
 	}
 	if p, err := runner.LookPath("node", project, r.Env); err == nil {
 		v, _ := r.Output([]string{p, "--version"}, project)
-		if NodeAtLeast(v, 22, 6) {
-			return []string{p, "--experimental-strip-types", "--no-warnings"}, "node --experimental-strip-types (" + v + ")", nil
+		if NodeAtLeast(v, 24, 0) {
+			// Last resort: native type stripping. Only works when the schema's
+			// relative imports carry explicit .ts extensions.
+			return []string{p, "--no-warnings"}, "node (" + v + ", native type stripping)", nil
 		}
-		return nil, "", fmt.Errorf("node %s is too old to run TypeScript (need >= 22.6), and neither tsx nor bun was found", v)
 	}
 	if r.DryRun {
 		return []string{"tsx"}, "tsx (unresolved)", nil
 	}
-	return nil, "", fmt.Errorf("no TypeScript runner found: install tsx in %s, or bun, or node >= 22.6", t.ctx.Cfg.Rel(project))
+	return nil, "", fmt.Errorf("no TypeScript runner found: install tsx in %s (or bun, or node >= 24); tsx or bun is recommended because plain node cannot resolve extensionless imports in your schema", cfg.Rel(project))
 }
 
 var nodeVersionRe = regexp.MustCompile(`v?(\d+)\.(\d+)`)
@@ -201,8 +214,8 @@ func NodeAtLeast(v string, major, minor int) bool {
 	return a > major || (a == major && b >= minor)
 }
 
-// findPackage walks up from dir looking for node_modules/<pkg>/package.json.
-func findPackage(dir, pkg string) (string, []string) {
+// FindPackage walks up from dir looking for node_modules/<pkg>/package.json.
+func FindPackage(dir, pkg string) (string, []string) {
 	var searched []string
 	d := dir
 	for {

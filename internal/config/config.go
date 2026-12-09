@@ -51,8 +51,8 @@ type Tools struct {
 	DrizzleDocs      string `yaml:"drizzle_docs,omitempty" doc:"Command for drizzle-docs. Default: node_modules/.bin, then PATH, then the node runner."`
 	TSP              string `yaml:"tsp,omitempty" doc:"Command for the TypeSpec compiler. Default: node_modules/.bin, then PATH, then the node runner."`
 	OpenAPIFormat    string `yaml:"openapi_format,omitempty" doc:"Command for openapi-format. Default: node_modules/.bin, then PATH, then the node runner."`
+	TSRunner         string `yaml:"ts_runner,omitempty" doc:"Runs the embedded Drizzle -> TypeSpec script, which imports your TypeScript schema. Default: tsx, then bun, then node >= 24 (only if schema imports have explicit .ts extensions)." examples:"[\"tsx\",\"bun\",\"node\"]"`
 	Spectral         string `yaml:"spectral,omitempty" doc:"Command for spectral (openapi --only lint)."`
-	TSRunner         string `yaml:"ts_runner,omitempty" doc:"Runs the embedded Drizzle -> TypeSpec script. Default: tsx, then bun, then node --experimental-strip-types (Node >= 22.6)." examples:"[\"tsx\",\"bun\",\"node --experimental-strip-types\"]"`
 }
 
 // Command is one escape-hatch command (run_after, codegen). In YAML it is either a

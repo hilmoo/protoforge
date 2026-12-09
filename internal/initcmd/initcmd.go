@@ -236,7 +236,7 @@ func gitignore(root string, d detected, w io.Writer) error {
 		"# protoforge",
 		filepath.ToSlash(filepath.Join(d.typespec, "@typespec")) + "/",
 		filepath.ToSlash(filepath.Join(d.proto, ".tmp")) + "/",
-		"node_modules/.cache/protoforge/",
+		".protoforge-cache/",
 	}
 	p := filepath.Join(root, ".gitignore")
 	old, _ := os.ReadFile(p)

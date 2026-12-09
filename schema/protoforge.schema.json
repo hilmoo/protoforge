@@ -61,18 +61,18 @@
           "type": "string",
           "description": "Command for openapi-format. Default: node_modules/.bin, then PATH, then the node runner."
         },
-        "spectral": {
-          "type": "string",
-          "description": "Command for spectral (openapi --only lint)."
-        },
         "ts_runner": {
           "type": "string",
-          "description": "Runs the embedded Drizzle -> TypeSpec script. Default: tsx, then bun, then node --experimental-strip-types (Node >= 22.6).",
+          "description": "Runs the embedded Drizzle -> TypeSpec script, which imports your TypeScript schema. Default: tsx, then bun, then node >= 24 (only if schema imports have explicit .ts extensions).",
           "examples": [
             "tsx",
             "bun",
-            "node --experimental-strip-types"
+            "node"
           ]
+        },
+        "spectral": {
+          "type": "string",
+          "description": "Command for spectral (openapi --only lint)."
         }
       },
       "additionalProperties": false,

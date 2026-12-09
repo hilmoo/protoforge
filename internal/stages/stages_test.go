@@ -356,7 +356,7 @@ func TestDrizzleToTypeSpec(t *testing.T) {
 	if !strings.Contains(out.String(), "no doc comment for reviews.body") {
 		t.Error("require_docs: warn did not warn")
 	}
-	if left, _ := filepath.Glob(filepath.Join(root, "db", "node_modules", ".cache", "protoforge", "*.mts")); len(left) > 0 {
+	if left, _ := filepath.Glob(filepath.Join(root, "db", ".protoforge-cache", "*.mts")); len(left) > 0 {
 		t.Errorf("temp script not removed: %v", left)
 	}
 }
