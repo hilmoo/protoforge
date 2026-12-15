@@ -8,6 +8,6 @@
   "devDependencies": {
     "drizzle-docs-generator": "0.8.3",
     "drizzle-kit": "1.0.0-rc.5-ab785fc",
-    "tsx": "4.23.15"
+    "tsx": "4.23.16"
   }
 }
