@@ -10,6 +10,6 @@
     "@typespec/rest": "0.88.0"
   },
   "devDependencies": {
-    "openapi-format": "1.34.1"
+    "openapi-format": "1.34.2"
   }
 }
